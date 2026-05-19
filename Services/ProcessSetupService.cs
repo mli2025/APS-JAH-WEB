@@ -18,7 +18,7 @@ public sealed class ProcessSetupService
         await using var cmd = new SqlCommand("select HItemID, HNumber from Gy_Department order by HItemID", cn);
         await using var r = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while (await r.ReadAsync(ct).ConfigureAwait(false))
-            list.Add((r.GetInt64(0), r.GetString(1)));
+            list.Add((r.GetInt64Loose(0), r.GetString(1) ?? ""));
         return list;
     }
 
@@ -30,11 +30,7 @@ public sealed class ProcessSetupService
         await using var cmd = new SqlCommand("select HNumber, HName, HDeptID from Gy_Process order by HItemID", cn);
         await using var r = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while (await r.ReadAsync(ct).ConfigureAwait(false))
-        {
-            long num = 0;
-            long.TryParse(Convert.ToString(r.GetValue(0), System.Globalization.CultureInfo.InvariantCulture), out num);
-            list.Add((num, r.GetString(1), r.IsDBNull(2) ? 0 : r.GetInt64(2)));
-        }
+            list.Add((r.GetInt64Loose(0), r.GetString(1) ?? "", r.GetInt64Loose(2)));
         return list;
     }
 

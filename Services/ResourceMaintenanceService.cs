@@ -21,10 +21,10 @@ public sealed class ResourceMaintenanceService
         while (await r.ReadAsync(ct).ConfigureAwait(false))
         {
             list.Add(new ResourceRowDto(
-                r.GetInt64(0),
-                r.GetString(1),
-                r.GetString(2),
-                !r.IsDBNull(3) && Convert.ToInt32(r.GetValue(3)) != 0));
+                r.GetInt64Loose(0),
+                r.GetString(1) ?? "",
+                r.GetString(2) ?? "",
+                r.GetInt32Loose(3) != 0));
         }
         return list;
     }
