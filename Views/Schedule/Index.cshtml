@@ -1,0 +1,180 @@
+@{
+    ViewData["Title"] = "排产数据调整";
+    var hp = (string)ViewBag.HeadersPipelineJson!;
+    var hd = (string)ViewBag.HeadersDbJson!;
+}
+<style>
+    .toolbar { margin-bottom: 10px; }
+    .layui-tab-content { min-height: 420px; }
+</style>
+
+<div class="layui-form layui-form-pane toolbar">
+    <div class="layui-inline">
+        <label class="layui-form-label">开始</label>
+        <div class="layui-input-inline"><input type="text" id="pFrom" class="layui-input" autocomplete="off" /></div>
+    </div>
+    <div class="layui-inline">
+        <label class="layui-form-label">结束</label>
+        <div class="layui-input-inline"><input type="text" id="pTo" class="layui-input" autocomplete="off" /></div>
+    </div>
+    <div class="layui-inline">
+        <button type="button" class="layui-btn layui-btn-sm" id="btnSaveSession">应用日期到会话</button>
+    </div>
+    <span class="layui-badge layui-bg-blue">ProcID=@ViewBag.ProcId Dept=@ViewBag.DeptId</span>
+</div>
+
+<div class="toolbar">
+    <button type="button" class="layui-btn layui-btn-sm" id="bLoad">1 加载计划源</button>
+    <button type="button" class="layui-btn layui-btn-sm" id="bSplit">2 需求分解</button>
+    <button type="button" class="layui-btn layui-btn-sm" id="bSort">3 顺序优化</button>
+    <button type="button" class="layui-btn layui-btn-sm" id="bRes">4 分配机台</button>
+    <button type="button" class="layui-btn layui-btn-sm" id="bShift">5 分配班次</button>
+    <button type="button" class="layui-btn layui-btn-sm" id="bFinal">6 最终确认</button>
+    <button type="button" class="layui-btn layui-btn-danger layui-btn-sm" id="bPipe">一键分解→确认</button>
+    <button type="button" class="layui-btn layui-btn-normal layui-btn-sm" id="bSaveDb">确认保存到数据库</button>
+</div>
+
+<div class="layui-tab layui-tab-brief" lay-filter="schTab">
+    <ul class="layui-tab-title">
+        <li class="layui-this">0 最终确认</li>
+        <li>1 加载计划源</li>
+        <li>2 需求分解</li>
+        <li>3 顺序优化</li>
+        <li>4 分配机台</li>
+        <li>5 分配班次</li>
+        <li>6 产能分析</li>
+        <li>7 已确认调整</li>
+        <li>8 进度查询</li>
+    </ul>
+    <div class="layui-tab-content">
+        <div class="layui-tab-item layui-show"><table id="t0"></table></div>
+        <div class="layui-tab-item"><table id="t1"></table></div>
+        <div class="layui-tab-item"><table id="t2"></table></div>
+        <div class="layui-tab-item"><table id="t3"></table></div>
+        <div class="layui-tab-item"><table id="t4"></table></div>
+        <div class="layui-tab-item"><table id="t5"></table></div>
+        <div class="layui-tab-item">
+            <button type="button" class="layui-btn layui-btn-sm" id="bGraf">刷新产能数据</button>
+            <table id="t6"></table>
+        </div>
+        <div class="layui-tab-item">
+            <div class="layui-form layui-form-pane" style="margin-bottom:8px;">
+                <div class="layui-inline"><label class="layui-form-label">日期</label><div class="layui-input-inline"><input type="text" id="dbDate" class="layui-input" /></div></div>
+                <div class="layui-inline"><label class="layui-form-label">机台</label><div class="layui-input-inline"><input type="text" id="dbJT" class="layui-input" /></div></div>
+                <div class="layui-inline"><button type="button" class="layui-btn layui-btn-sm" id="bDbLoad">刷新列表</button></div>
+                <div class="layui-inline"><button type="button" class="layui-btn layui-btn-sm" id="bDbResort">重排顺序号</button></div>
+                <div class="layui-inline"><a class="layui-btn layui-btn-primary layui-btn-sm" href="@Url.Action("Index","TaskChange", new { mode = 0 })">机台变更</a></div>
+            </div>
+            <table id="t7"></table>
+        </div>
+        <div class="layui-tab-item">
+            <div class="layui-form layui-form-pane">
+                <div class="layui-inline"><label class="layui-form-label">报表Key</label><div class="layui-input-inline"><input type="number" id="rk" class="layui-input" value="11" /></div></div>
+                <div class="layui-inline"><label class="layui-form-label">资源</label><div class="layui-input-inline"><input type="number" id="ridx" class="layui-input" value="2" /></div></div>
+                <div class="layui-inline"><button type="button" class="layui-btn layui-btn-sm" id="bChart">打开ChartBoard</button></div>
+            </div>
+            <iframe id="ifr" style="width:100%;height:520px;border:1px solid #eee;"></iframe>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var headersP = @Html.Raw(hp);
+        var headersD = @Html.Raw(hd);
+        function colsFromHeaders(h) {
+            return [h.map(function (t, i) { return { field: 'c' + i, title: t, minWidth: 90 }; })];
+        }
+        function rowsToData(rows) {
+            return (rows || []).map(function (row) {
+                var o = {};
+                for (var i = 0; i < row.length; i++) o['c' + i] = row[i];
+                return o;
+            });
+        }
+        function api(path, opts) {
+            return fetch('/api/schedule' + path, Object.assign({ credentials: 'same-origin' }, opts || {})).then(function (r) { return r.json(); });
+        }
+        function refreshAll(session) {
+            layui.table.reload('t0', { data: rowsToData(session.pipelineGrids[0]) });
+            layui.table.reload('t1', { data: rowsToData(session.pipelineGrids[1]) });
+            layui.table.reload('t2', { data: rowsToData(session.pipelineGrids[2]) });
+            layui.table.reload('t3', { data: rowsToData(session.pipelineGrids[3]) });
+            layui.table.reload('t4', { data: rowsToData(session.pipelineGrids[4]) });
+            layui.table.reload('t5', { data: rowsToData(session.pipelineGrids[5]) });
+            layui.table.reload('t6', { data: rowsToData(session.graphicMatrix) });
+            layui.table.reload('t7', { data: rowsToData(session.dbGrid) });
+        }
+        layui.use(['element', 'laydate', 'table', 'layer'], function () {
+            var laydate = layui.laydate, table = layui.table, layer = layui.layer;
+            laydate.render({ elem: '#pFrom', type: 'date' });
+            laydate.render({ elem: '#pTo', type: 'date' });
+            laydate.render({ elem: '#dbDate', type: 'date' });
+            for (var i = 0; i <= 7; i++) {
+                table.render({
+                    elem: '#t' + i,
+                    id: 't' + i,
+                    page: false,
+                    height: 400,
+                    data: [],
+                    cols: i === 7 ? colsFromHeaders(headersD) : colsFromHeaders(headersP)
+                });
+            }
+            api('/session').then(function (s) {
+                document.getElementById('pFrom').value = (s.pipelineDateFrom || '').substring(0, 10);
+                document.getElementById('pTo').value = (s.pipelineDateTo || '').substring(0, 10);
+                document.getElementById('dbDate').value = (s.dbGridDate || '').substring(0, 10);
+                refreshAll(s);
+            });
+            document.getElementById('btnSaveSession').onclick = function () {
+                api('/session', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        procId: Number(@ViewBag.ProcId), deptId: Number(@ViewBag.DeptId), dzx: 0,
+                        pipelineDateFrom: document.getElementById('pFrom').value,
+                        pipelineDateTo: document.getElementById('pTo').value,
+                        dbGridDate: document.getElementById('dbDate').value,
+                        dbFilter: { classIndex: -1, machine: document.getElementById('dbJT').value || '', seal: '', terminal: '', lineLenFrom: 0, lineLenTo: 999999, lineSizeFrom: 0, lineSizeTo: 999999, chkAuto: 0, chkManual: 0, color: '', lineType: '', itemTypeFilter: '', btFrom: 0, btTo: 999999, useManualView: false }
+                    })
+                }).then(function () { layer.msg('已保存'); return api('/session'); }).then(refreshAll);
+            };
+            function run(path) {
+                api(path, { method: 'POST' }).then(function (s) { refreshAll(s); layer.msg('OK'); }).catch(function () { layer.msg('失败'); });
+            }
+            document.getElementById('bLoad').onclick = function () { run('/load-source'); };
+            document.getElementById('bSplit').onclick = function () { run('/split-need'); };
+            document.getElementById('bSort').onclick = function () { run('/sort-plan'); };
+            document.getElementById('bRes').onclick = function () { run('/set-resource'); };
+            document.getElementById('bShift').onclick = function () { run('/set-shifts'); };
+            document.getElementById('bFinal').onclick = function () { run('/final'); };
+            document.getElementById('bPipe').onclick = function () { run('/pipeline-full'); };
+            document.getElementById('bSaveDb').onclick = function () {
+                api('/save', { method: 'POST' }).then(function (s) { refreshAll(s); layer.msg('已保存'); }).catch(function (e) { layer.msg('需确认或存在错误'); });
+            };
+            document.getElementById('bGraf').onclick = function () { run('/graphic-refresh'); };
+            document.getElementById('bDbLoad').onclick = function () {
+                api('/db-load', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        classIndex: -1,
+                        machine: document.getElementById('dbJT').value || '',
+                        seal: '', terminal: '', lineLenFrom: 0, lineLenTo: 999999,
+                        lineSizeFrom: 0, lineSizeTo: 999999, chkAuto: 0, chkManual: 0,
+                        color: '', lineType: '', itemTypeFilter: '', btFrom: 0, btTo: 999999, useManualView: false
+                    })
+                }).then(refreshAll);
+            };
+            document.getElementById('bDbResort').onclick = function () { run('/db-resort'); };
+            document.getElementById('bChart').onclick = function () {
+                var d = document.getElementById('pFrom').value;
+                var rk = document.getElementById('rk').value;
+                var ri = document.getElementById('ridx').value;
+                fetch('/api/schedule/chart-url?reportKey=' + rk + '&d=' + encodeURIComponent(d) + '&resourceListIndex=' + ri)
+                    .then(function (r) { return r.json(); })
+                    .then(function (x) { document.getElementById('ifr').src = x.url; });
+            };
+        });
+    </script>
+}

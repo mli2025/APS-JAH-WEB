@@ -1,0 +1,75 @@
+@{
+    ViewData["Title"] = "任务变更";
+    var mode = (int)ViewBag.Mode;
+}
+<div class="layui-form layui-form-pane">
+    <div class="layui-form-item">
+        <label class="layui-form-label">模式</label>
+        <div class="layui-input-block">
+            <select id="mode">
+                @if (mode == 0)
+                {
+                    <option value="0" selected>机台变更</option>
+                }
+                else
+                {
+                    <option value="0">机台变更</option>
+                }
+                @if (mode == 1)
+                {
+                    <option value="1" selected>去除端子(双端)</option>
+                }
+                else
+                {
+                    <option value="1">去除端子(双端)</option>
+                }
+                @if (mode == 2)
+                {
+                    <option value="2" selected>去除密封塞</option>
+                }
+                else
+                {
+                    <option value="2">去除密封塞</option>
+                }
+                @if (mode == 3)
+                {
+                    <option value="3" selected>去除端子(单端)</option>
+                }
+                else
+                {
+                    <option value="3">去除端子(单端)</option>
+                }
+            </select>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">选择值</label>
+        <div class="layui-input-block">
+            <input type="text" id="pick" class="layui-input" placeholder="资源ID-名称 / 端子号 / 密封塞号" />
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">资源ID</label>
+        <div class="layui-input-inline"><input type="number" id="rid" class="layui-input" /></div>
+        <button type="button" class="layui-btn" id="go">执行</button>
+    </div>
+</div>
+<p class="layui-text">说明：请在「排产」页先加载已确认列表；本页执行对当前会话 dbGrid 对应行写库（与 VB frmChange 一致）。机台变更需填「资源ID」。</p>
+@section Scripts {
+    <script>
+        document.getElementById('go').onclick = function () {
+            var body = {
+                mode: Number(document.getElementById('mode').value),
+                pickValue: document.getElementById('pick').value,
+                resourceId: document.getElementById('rid').value ? Number(document.getElementById('rid').value) : null
+            };
+            fetch('/api/schedule/task-change', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            }).then(function (r) {
+                if (r.ok) layui.layer.msg('Done'); else layui.layer.msg('Failed');
+            });
+        };
+    </script>
+}

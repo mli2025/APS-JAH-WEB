@@ -1,0 +1,13 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "错误";
+}
+
+<blockquote class="layui-elem-quote layui-quote-nm">
+    处理请求时发生错误。
+</blockquote>
+
+@if (Model.ShowRequestId)
+{
+    <p>请求 ID：<code>@Model.RequestId</code></p>
+}

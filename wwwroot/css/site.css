@@ -1,0 +1,21 @@
+/* Layui admin: body 由 layui-body 内边距控制 */
+html, body {
+    margin: 0;
+    height: 100%;
+}
+
+.layui-layout-admin .layui-body {
+    bottom: 44px;
+}
+
+.layui-footer {
+    text-align: center;
+    line-height: 44px;
+    color: #666;
+}
+
+code {
+    padding: 2px 6px;
+    background: #f6f6f6;
+    border-radius: 2px;
+}

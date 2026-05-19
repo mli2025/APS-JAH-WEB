@@ -1,0 +1,45 @@
+@{
+    ViewData["Title"] = "资源停用（原 frmGy_Resource）";
+    var rows = (List<WAES.PCYH.Web.Services.ResourceRowDto>)ViewBag.Rows!;
+    var procId = (int)ViewBag.ProcId!;
+}
+<blockquote class="layui-elem-quote">区域 ProcID = @procId。勾选「停用」后即时写库。</blockquote>
+<table class="layui-table">
+    <thead>
+        <tr>
+            <th>资源编码</th>
+            <th>名称</th>
+            <th>停用</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var r in rows)
+        {
+            <tr data-id="@r.Id">
+                <td>@r.Number</td>
+                <td>@r.Name</td>
+                <td><input type="checkbox" class="stop-flag" @(r.Stopped ? "checked" : "") /></td>
+            </tr>
+        }
+    </tbody>
+</table>
+@section Scripts {
+    <script>
+        layui.use(['layer'], function () {
+            var layer = layui.layer;
+            document.querySelectorAll('.stop-flag').forEach(function (el) {
+                el.addEventListener('change', function () {
+                    var tr = el.closest('tr');
+                    var id = tr.getAttribute('data-id');
+                    fetch('/api/resources/stop', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id: Number(id), stopped: el.checked })
+                    }).then(function (r) {
+                        if (!r.ok) layer.msg('Save failed');
+                    });
+                });
+            });
+        });
+    </script>
+}

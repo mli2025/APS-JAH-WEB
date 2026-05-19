@@ -1,0 +1,24 @@
+@{
+    ViewData["Title"] = "工作台";
+}
+<div class="layui-row layui-col-space15">
+    <div class="layui-col-md6">
+        <div class="layui-card">
+            <div class="layui-card-header">入口</div>
+            <div class="layui-card-body">
+                <a class="layui-btn" asp-controller="Setup" asp-action="Index">1. 选择工序（原 frmResources）</a>
+                <br /><br />
+                <a class="layui-btn layui-btn-normal" asp-controller="Schedule" asp-action="Index">2. 排产数据调整（原 Sc_ScheduleConfirm）</a>
+            </div>
+        </div>
+    </div>
+    <div class="layui-col-md6">
+        <div class="layui-card">
+            <div class="layui-card-header">配置</div>
+            <div class="layui-card-body">
+                连接串：<code>appsettings.json</code> → <code>ConnectionStrings:DefaultConnection</code><br />
+                看板地址：<code>Mes:ChartBoardBaseUrl</code>
+            </div>
+        </div>
+    </div>
+</div>

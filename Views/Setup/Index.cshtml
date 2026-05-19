@@ -1,0 +1,34 @@
+@{
+    ViewData["Title"] = "选择工序";
+    var processes = (List<(long Number, string Name, long DeptId)>)ViewBag.Processes!;
+}
+<fieldset class="layui-elem-field">
+    <legend>资源与工序（原 frmResources）</legend>
+    <div class="layui-field-box">
+        <form class="layui-form" method="post" asp-action="Index">
+            @Html.AntiForgeryToken()
+            <div class="layui-form-item">
+                <label class="layui-form-label">工序</label>
+                <div class="layui-input-block">
+                    <select name="procId" lay-verify="required">
+                        @foreach (var p in processes)
+                        {
+                            <option value="@p.Number">@p.Name</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <div class="layui-input-block">
+                    <button class="layui-btn" lay-submit>确定并进入排产</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</fieldset>
+
+@section Scripts {
+    <script>
+        layui.use(['form'], function () { layui.form.render(); });
+    </script>
+}

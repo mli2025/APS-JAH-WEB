@@ -1,0 +1,66 @@
+@{
+    ViewData["Title"] = "汇报状态查询（原 Sc_ReportDetail）";
+}
+<div class="layui-form layui-form-pane" style="margin-bottom:12px;">
+    <div class="layui-inline">
+        <label class="layui-form-label">类型</label>
+        <div class="layui-input-inline" style="width:120px;">
+            <input type="text" id="itemType" class="layui-input" value="Y" />
+        </div>
+    </div>
+    <div class="layui-inline">
+        <label class="layui-form-label">日期</label>
+        <div class="layui-input-inline" style="width:140px;">
+            <input type="text" id="rptDate" class="layui-input" autocomplete="off" />
+        </div>
+    </div>
+    <div class="layui-inline">
+        <label class="layui-form-label">班次</label>
+        <div class="layui-input-inline" style="width:100px;">
+            <input type="number" id="classId" class="layui-input" value="1" />
+        </div>
+    </div>
+    <button type="button" class="layui-btn" id="btnQuery">刷新</button>
+</div>
+<table id="kanbanGrid" lay-filter="kanbanGrid"></table>
+@section Scripts {
+    <script>
+        layui.use(['laydate', 'table'], function () {
+            var laydate = layui.laydate;
+            var table = layui.table;
+            laydate.render({ elem: '#rptDate', type: 'date', value: new Date() });
+            function load() {
+                var fd = new FormData();
+                fd.append('itemType', document.getElementById('itemType').value);
+                fd.append('date', document.getElementById('rptDate').value);
+                fd.append('classId', document.getElementById('classId').value);
+                fetch('@Url.Action("KanbanQuery", "Report")', { method: 'POST', body: fd })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        table.reload('kanbanGrid', { data: res.data || [] });
+                    });
+            }
+            table.render({
+                elem: '#kanbanGrid',
+                id: 'kanbanGrid',
+                page: false,
+                data: [],
+                cols: [[
+                    { field: 'number', title: '物料编码', minWidth: 140 },
+                    { field: 'length', title: '长度', width: 90 },
+                    { field: 'wireSize', title: '线径', width: 90 },
+                    { field: 'color', title: '颜色', width: 90 },
+                    { field: 'qty', title: '已完成数', width: 110 },
+                    { field: 'reported', title: '已汇报数', width: 110 },
+                    {
+                        title: '未汇报数', width: 110, templet: function (d) {
+                            return (Number(d.qty) - Number(d.reported)).toFixed(2);
+                        }
+                    }
+                ]]
+            });
+            document.getElementById('btnQuery').onclick = load;
+            load();
+        });
+    </script>
+}
